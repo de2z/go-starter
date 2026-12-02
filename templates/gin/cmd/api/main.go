@@ -24,16 +24,18 @@ var _isShuttingDown atomic.Bool
 
 func main() {
 
-	route := gin.Default()
+	route := gin.New()
 
 	rootCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	route.GET("healthz", func(c *gin.Context) {
+	route.Use(gin.Logger(), gin.Recovery())
+
+	route.GET("/healthz", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "healthy"})
 	})
 
-	route.GET("readyz", func(c *gin.Context) {
+	route.GET("/readyz", func(c *gin.Context) {
 		if _isShuttingDown.Load() {
 			c.Errors = append(c.Errors, &gin.Error{
 				Err:  errors.New("server is shutting down"),
@@ -45,6 +47,8 @@ func main() {
 
 		c.JSON(http.StatusOK, gin.H{"status": "ready"})
 	})
+
+	route.SetTrustedProxies(nil)
 
 	ongoingCtx, stopOngoingGracefully := context.WithCancel(context.Background())
 
@@ -89,10 +93,10 @@ func main() {
 	err := s.Shutdown(shutdownCtx)
 	stopOngoingGracefully()
 	if err != nil {
-		log.Println("Failed to wait for ongoing request finish, force shutdown")
+		log.Println("Server forced to shutdown.")
 		time.Sleep(_shutdownHardPeriod)
 	}
 
-	log.Println("Server forced to shutdown.")
+	log.Println("Server shutdown gracefully.")
 
 }
