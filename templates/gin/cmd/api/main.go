@@ -15,6 +15,7 @@ import (
 	"github.com/de2z/go-starter/core/config"
 	"github.com/de2z/go-starter/core/logger"
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
+	"github.com/de2z/go-starter/templates/gin/internal/router"
 	"github.com/gin-gonic/gin"
 )
 
@@ -47,27 +48,22 @@ func run() error {
 
 	slog.SetDefault(log)
 
-	route := gin.New()
+	handlerHealth := handler.NewHealthHandler()
+
+	route, err := router.New(router.Options{
+		TrustedProxies: cfg.HTTP.TrustedProxies,
+		Health:         handlerHealth,
+	})
+
+	if err != nil {
+		return fmt.Errorf("build router: %w", err)
+	}
 
 	rootCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 
 	defer stop()
-
-	route.Use(gin.Logger(), gin.Recovery())
-
-	handlerHealth := handler.NewHealthHandler()
-
-	route.GET("/healthz", handlerHealth.LivenessCheck)
-
-	route.GET("/readyz", handlerHealth.ReadinessCheck)
-
-	err = route.SetTrustedProxies(cfg.HTTP.TrustedProxies)
-
-	if err != nil {
-		return fmt.Errorf("set trusted proxies: %w", err)
-	}
-
 	ongoingCtx, stopOngoingGracefully := context.WithCancel(context.Background())
+
 	defer stopOngoingGracefully()
 
 	s := http.Server{
