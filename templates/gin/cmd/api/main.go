@@ -2,17 +2,15 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/de2z/go-starter/core/config"
+	"github.com/de2z/go-starter/core/httpserver"
 	"github.com/de2z/go-starter/core/logger"
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
 	"github.com/de2z/go-starter/templates/gin/internal/router"
@@ -50,7 +48,7 @@ func run() error {
 
 	handlerHealth := handler.NewHealthHandler()
 
-	route, err := router.New(router.Options{
+	r, err := router.New(router.Options{
 		TrustedProxies: cfg.HTTP.TrustedProxies,
 		Health:         handlerHealth,
 	})
@@ -59,61 +57,24 @@ func run() error {
 		return fmt.Errorf("build router: %w", err)
 	}
 
-	rootCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-
-	defer stop()
-	ongoingCtx, stopOngoingGracefully := context.WithCancel(context.Background())
-
-	defer stopOngoingGracefully()
-
-	s := http.Server{
+	srv := httpserver.New(httpserver.Options{
 		Addr:              net.JoinHostPort("", cfg.HTTP.Port),
-		Handler:           route,
+		Handler:           r,
 		ReadTimeout:       cfg.HTTP.ReadTimeout,
-		WriteTimeout:      cfg.HTTP.WriteTimeout,
 		ReadHeaderTimeout: cfg.HTTP.ReadHeaderTimeout,
-		MaxHeaderBytes:    cfg.HTTP.MaxHeaderBytes,
+		WriteTimeout:      cfg.HTTP.WriteTimeout,
 		IdleTimeout:       cfg.HTTP.IdleTimeout,
-		BaseContext: func(_ net.Listener) context.Context {
-			return ongoingCtx
-		},
-	}
+		MaxHeaderBytes:    cfg.HTTP.MaxHeaderBytes,
+		ShutdownTimeout:   cfg.Shutdown.Period,
+		HardPeriod:        cfg.Shutdown.HardPeriod,
+		DrainDelay:        cfg.Shutdown.DrainDelay,
+		Logger:            log,
+		OnShutdown:        handlerHealth.MarkShuttingDown,
+	})
 
-	servErr := make(chan error, 1)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	go func() {
-		slog.Info("server starting", "addr", s.Addr)
-		if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			servErr <- err
-		}
-	}()
+	return srv.Run(ctx)
 
-	select {
-	case err := <-servErr:
-		return fmt.Errorf("start server: %w", err)
-	case <-rootCtx.Done():
-		stop()
-	}
-
-	handlerHealth.MarkShuttingDown()
-
-	slog.Info("received shutdown signal, shutting down")
-
-	time.Sleep(cfg.Shutdown.DrainDelay)
-	slog.Info("readiness check propagated, now waiting for ongoing request finish")
-
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.Shutdown.Period)
-
-	defer cancel()
-
-	err = s.Shutdown(shutdownCtx)
-	stopOngoingGracefully()
-	if err != nil {
-		time.Sleep(cfg.Shutdown.HardPeriod)
-		return fmt.Errorf("forced shutdown: %w", err)
-	}
-
-	slog.Info("server stopped")
-
-	return nil
 }

@@ -62,7 +62,7 @@ func TestNew_UnknownRoute(t *testing.T) {
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/unknown", nil))
 
 	if w.Code != http.StatusNotFound {
-		t.Errorf("Route %s was not found", "/unknown")
+		t.Errorf("GET /unknown status = %d, want 404", w.Code)
 	}
 }
 
