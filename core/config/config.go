@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ type Config struct {
 	App      AppConfig
 	HTTP     HTTPConfig
 	Shutdown ShutdownConfig
+	Log      LogConfig
 }
 
 type AppConfig struct {
@@ -36,6 +38,11 @@ type ShutdownConfig struct {
 	Period     time.Duration
 	HardPeriod time.Duration
 	DrainDelay time.Duration
+}
+
+type LogConfig struct {
+	Level  slog.Level
+	Format string
 }
 
 func Load() (*Config, error) {
@@ -111,6 +118,20 @@ func Load() (*Config, error) {
 	cfg.Shutdown.DrainDelay, err = getDuration("SHUTDOWN_DRAIN_DELAY", 0*time.Second)
 
 	if err != nil {
+		errs = append(errs, err)
+	}
+
+	levelLog, err := getLogLevel("LOG_LEVEL", slog.LevelInfo)
+
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	cfg.Log.Level = levelLog
+
+	cfg.Log.Format = getString("LOG_FORMAT", "json")
+
+	if err = validLogFormat("LOG_FORMAT", cfg.Log.Format); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -196,4 +217,28 @@ func validEnv(key, env string) error {
 		}
 	}
 	return fmt.Errorf("%s: invalid environment %q: must be one of %v", key, env, validEnvs)
+}
+
+func getLogLevel(key string, def slog.Level) (slog.Level, error) {
+	var lvl slog.Level
+	level, exists := os.LookupEnv(key)
+
+	if !exists || level == "" {
+		return def, nil
+	}
+
+	if err := lvl.UnmarshalText([]byte(level)); err != nil {
+		return 0, fmt.Errorf("%s: invalid log level %q: %w", key, level, err)
+	}
+	return lvl, nil
+}
+
+func validLogFormat(key, format string) error {
+	validFormats := []string{"text", "json"}
+	for _, validFormat := range validFormats {
+		if format == validFormat {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s: invalid log format %q: must be one of %v", key, format, validFormats)
 }
