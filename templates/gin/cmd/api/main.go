@@ -11,22 +11,28 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/de2z/go-starter/core/config"
 	"github.com/gin-gonic/gin"
-)
-
-const (
-	_shutdownPeriod      = 15 * time.Second
-	_shutdownHardPeriod  = 3 * time.Second
-	_readinessDrainDelay = 0 * time.Second
 )
 
 var _isShuttingDown atomic.Bool
 
 func main() {
 
+	cfg, err := config.Load()
+
+	if err != nil {
+		log.Fatalf("Failed to load config: %v", err)
+	}
+
+	if cfg.App.Env == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
 	route := gin.New()
 
 	rootCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+
 	defer stop()
 
 	route.Use(gin.Logger(), gin.Recovery())
@@ -48,18 +54,22 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ready"})
 	})
 
-	route.SetTrustedProxies(nil)
+	err = route.SetTrustedProxies(cfg.HTTP.TrustedProxies)
+
+	if err != nil {
+		log.Fatalf("Failed to set trusted proxies: %v", err)
+	}
 
 	ongoingCtx, stopOngoingGracefully := context.WithCancel(context.Background())
 
 	s := http.Server{
-		Addr:              ":8080",
+		Addr:              net.JoinHostPort("", cfg.HTTP.Port),
 		Handler:           route,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      10 * time.Second,
-		ReadHeaderTimeout: 10 * time.Second,
-		MaxHeaderBytes:    1 << 20,
-		IdleTimeout:       20 * time.Second,
+		ReadTimeout:       cfg.HTTP.ReadTimeout,
+		WriteTimeout:      cfg.HTTP.WriteTimeout,
+		ReadHeaderTimeout: cfg.HTTP.ReadHeaderTimeout,
+		MaxHeaderBytes:    cfg.HTTP.MaxHeaderBytes,
+		IdleTimeout:       cfg.HTTP.IdleTimeout,
 		BaseContext: func(_ net.Listener) context.Context {
 			return ongoingCtx
 		},
@@ -68,7 +78,7 @@ func main() {
 	servErr := make(chan error, 1)
 
 	go func() {
-		log.Println("Server Starting on :8080")
+		log.Println("Server Starting on " + cfg.HTTP.Port)
 		if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			servErr <- err
 		}
@@ -84,17 +94,19 @@ func main() {
 	_isShuttingDown.Store(true)
 	log.Println("Received shutdown signal, shutting down")
 
-	time.Sleep(_readinessDrainDelay)
+	time.Sleep(cfg.Shutdown.DrainDelay)
 	log.Println("Readiness check propagated, now waiting for ongoing request finish")
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), _shutdownPeriod)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.Shutdown.Period)
+
 	defer cancel()
 
-	err := s.Shutdown(shutdownCtx)
+	err = s.Shutdown(shutdownCtx)
 	stopOngoingGracefully()
 	if err != nil {
 		log.Println("Server forced to shutdown.")
-		time.Sleep(_shutdownHardPeriod)
+		time.Sleep(cfg.Shutdown.HardPeriod)
+		return
 	}
 
 	log.Println("Server shutdown gracefully.")
