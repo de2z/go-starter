@@ -9,16 +9,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/de2z/go-starter/core/config"
 	"github.com/de2z/go-starter/core/logger"
+	"github.com/de2z/go-starter/templates/gin/internal/handler"
 	"github.com/gin-gonic/gin"
 )
-
-var _isShuttingDown atomic.Bool
 
 func main() {
 
@@ -57,22 +55,11 @@ func run() error {
 
 	route.Use(gin.Logger(), gin.Recovery())
 
-	route.GET("/healthz", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "healthy"})
-	})
+	handlerHealth := handler.NewHealthHandler()
 
-	route.GET("/readyz", func(c *gin.Context) {
-		if _isShuttingDown.Load() {
-			c.Errors = append(c.Errors, &gin.Error{
-				Err:  errors.New("server is shutting down"),
-				Type: gin.ErrorTypePublic,
-			})
-			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"status": "unavailable"})
-			return
-		}
+	route.GET("/healthz", handlerHealth.LivenessCheck)
 
-		c.JSON(http.StatusOK, gin.H{"status": "ready"})
-	})
+	route.GET("/readyz", handlerHealth.ReadinessCheck)
 
 	err = route.SetTrustedProxies(cfg.HTTP.TrustedProxies)
 
@@ -112,7 +99,8 @@ func run() error {
 		stop()
 	}
 
-	_isShuttingDown.Store(true)
+	handlerHealth.MarkShuttingDown()
+
 	slog.Info("received shutdown signal, shutting down")
 
 	time.Sleep(cfg.Shutdown.DrainDelay)

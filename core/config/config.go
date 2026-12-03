@@ -136,7 +136,7 @@ func Load() (*Config, error) {
 	}
 
 	if err := errors.Join(errs...); err != nil {
-		return nil, errors.Join(errs...)
+		return nil, err
 	}
 
 	return cfg, nil
