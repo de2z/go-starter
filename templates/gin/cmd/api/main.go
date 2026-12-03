@@ -3,15 +3,18 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
+	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"os/signal"
 	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/de2z/go-starter/core/config"
+	"github.com/de2z/go-starter/core/logger"
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,15 +22,32 @@ var _isShuttingDown atomic.Bool
 
 func main() {
 
+	if err := run(); err != nil {
+		slog.Error("application failed", "error", err)
+		os.Exit(1)
+	}
+
+}
+
+func run() error {
 	cfg, err := config.Load()
 
 	if err != nil {
-		log.Fatalf("Failed to load config: %v", err)
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	if cfg.App.Env != "development" {
 		gin.SetMode(gin.ReleaseMode)
 	}
+
+	log := logger.New(os.Stdout, logger.Options{
+		Level:   cfg.Log.Level,
+		Format:  cfg.Log.Format,
+		AppName: cfg.App.Name,
+		Env:     cfg.App.Env,
+	})
+
+	slog.SetDefault(log)
 
 	route := gin.New()
 
@@ -57,10 +77,11 @@ func main() {
 	err = route.SetTrustedProxies(cfg.HTTP.TrustedProxies)
 
 	if err != nil {
-		log.Fatalf("Failed to set trusted proxies: %v", err)
+		return fmt.Errorf("set trusted proxies: %w", err)
 	}
 
 	ongoingCtx, stopOngoingGracefully := context.WithCancel(context.Background())
+	defer stopOngoingGracefully()
 
 	s := http.Server{
 		Addr:              net.JoinHostPort("", cfg.HTTP.Port),
@@ -78,7 +99,7 @@ func main() {
 	servErr := make(chan error, 1)
 
 	go func() {
-		log.Println("Server Starting on " + cfg.HTTP.Port)
+		slog.Info("server starting", "addr", s.Addr)
 		if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			servErr <- err
 		}
@@ -86,16 +107,16 @@ func main() {
 
 	select {
 	case err := <-servErr:
-		log.Fatalf("Server failed to start: %v", err)
+		return fmt.Errorf("start server: %w", err)
 	case <-rootCtx.Done():
 		stop()
 	}
 
 	_isShuttingDown.Store(true)
-	log.Println("Received shutdown signal, shutting down")
+	slog.Info("received shutdown signal, shutting down")
 
 	time.Sleep(cfg.Shutdown.DrainDelay)
-	log.Println("Readiness check propagated, now waiting for ongoing request finish")
+	slog.Info("readiness check propagated, now waiting for ongoing request finish")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.Shutdown.Period)
 
@@ -104,11 +125,11 @@ func main() {
 	err = s.Shutdown(shutdownCtx)
 	stopOngoingGracefully()
 	if err != nil {
-		log.Println("Server forced to shutdown.")
 		time.Sleep(cfg.Shutdown.HardPeriod)
-		return
+		return fmt.Errorf("forced shutdown: %w", err)
 	}
 
-	log.Println("Server shutdown gracefully.")
+	slog.Info("server stopped")
 
+	return nil
 }

@@ -136,7 +136,7 @@ func Load() (*Config, error) {
 	}
 
 	if err := errors.Join(errs...); err != nil {
-		return nil, fmt.Errorf("failed to load config: %w", err)
+		return nil, errors.Join(errs...)
 	}
 
 	return cfg, nil
