@@ -25,7 +25,7 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	if cfg.App.Env == "production" {
+	if cfg.App.Env != "development" {
 		gin.SetMode(gin.ReleaseMode)
 	}
 

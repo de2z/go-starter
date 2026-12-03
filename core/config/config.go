@@ -56,15 +56,15 @@ func Load() (*Config, error) {
 
 	var err error
 
-	if err = validPort("HTTP_PORT", getString("HTTP_PORT", "8080")); err != nil {
+	cfg.HTTP.Port = getString("HTTP_PORT", "8080")
+
+	if err = validPort("HTTP_PORT", cfg.HTTP.Port); err != nil {
 		errs = append(errs, err)
 	}
 
 	if err = validEnv("APP_ENV", cfg.App.Env); err != nil {
 		errs = append(errs, err)
 	}
-
-	cfg.HTTP.Port = getString("HTTP_PORT", "8080")
 
 	cfg.HTTP.ReadTimeout, err = getDuration("HTTP_READ_TIMEOUT", 10*time.Second)
 

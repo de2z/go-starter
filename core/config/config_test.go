@@ -15,7 +15,22 @@ func TestLoad_InvalidPort(t *testing.T) {
 		t.Fatal("Expected error for invalid HTTP_PORT, got nil")
 	}
 
-	if !strings.Contains(err.Error(), "invalidHTTP_PORT") {
+	if !strings.Contains(err.Error(), "HTTP_PORT") {
+		t.Fatalf("Expected error message to contain 'invalid HTTP_PORT', got: %v", err)
+	}
+}
+
+func TestLoad_LimitedPortRange(t *testing.T) {
+
+	t.Setenv("HTTP_PORT", "70000")
+
+	_, err := Load()
+
+	if err == nil {
+		t.Fatal("Expected error for port 80, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "HTTP_PORT") {
 		t.Fatalf("Expected error message to contain 'invalid HTTP_PORT', got: %v", err)
 	}
 }
@@ -37,5 +52,9 @@ func TestLoad_InvalidEnv(t *testing.T) {
 	_, err := Load()
 	if err == nil {
 		t.Fatal("Expected error for invalid APP_ENV, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "APP_ENV") {
+		t.Fatalf("Expected error message to contain 'invalid APP_ENV', got: %v", err)
 	}
 }
