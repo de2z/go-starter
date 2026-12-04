@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
+	"github.com/de2z/go-starter/templates/gin/internal/middleware"
 )
 
 func TestNew_HealthzRoute(t *testing.T) {
@@ -91,5 +92,24 @@ func TestNew_NilHealth(t *testing.T) {
 	}
 	if r != nil {
 		t.Errorf("New() router = %v, want nil", r)
+	}
+}
+
+func TestNew_SetsRequestIDHeader(t *testing.T) {
+	r, err := New(Options{
+		TrustedProxies: nil,
+		Health:         handler.NewHealthHandler(),
+	})
+
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+
+	w := httptest.NewRecorder()
+
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+
+	if w.Header().Get(middleware.HeaderRequestID) == "" {
+		t.Fatalf("X-Request-ID header is empty, want Request ID middleware to set it")
 	}
 }

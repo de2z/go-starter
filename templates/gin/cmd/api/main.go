@@ -51,6 +51,7 @@ func run() error {
 	r, err := router.New(router.Options{
 		TrustedProxies: cfg.HTTP.TrustedProxies,
 		Health:         handlerHealth,
+		Logger:         log,
 	})
 
 	if err != nil {

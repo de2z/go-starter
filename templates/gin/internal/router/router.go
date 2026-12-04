@@ -2,19 +2,22 @@ package router
 
 import (
 	"fmt"
+	"log/slog"
 
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
+	"github.com/de2z/go-starter/templates/gin/internal/middleware"
 	"github.com/gin-gonic/gin"
 )
 
 type Options struct {
 	TrustedProxies []string
 	Health         *handler.HealthHandler
+	Logger         *slog.Logger
 }
 
 func New(opts Options) (*gin.Engine, error) {
 	route := gin.New()
-	route.Use(gin.Logger(), gin.Recovery())
+	route.Use(middleware.RequestID(), middleware.Logger(opts.Logger, "/healthz", "/readyz"), gin.Recovery())
 
 	if opts.Health == nil {
 		return nil, fmt.Errorf("router: health handler is required")
