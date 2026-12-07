@@ -1,5 +1,12 @@
 package response
 
+const (
+	CodeBadRequest  = "bad_request"
+	CodeNotFound    = "not_found"
+	CodeInternal    = "internal_error"
+	CodeUnavailable = "service_unavailable"
+)
+
 type Error struct {
 	Code      string `json:"code"`
 	Message   string `json:"message"`
