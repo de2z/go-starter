@@ -72,7 +72,7 @@ func TestNew_UnknownRoute(t *testing.T) {
 	}
 
 	if res.Error == nil {
-		t.Fatalf("res.Error was nill")
+		t.Fatalf("res.Error was nil")
 	}
 
 	if w.Code != http.StatusNotFound {
@@ -158,7 +158,7 @@ func TestNew_PanicResponse500(t *testing.T) {
 	}
 
 	if res.Error == nil {
-		t.Fatalf("res.Error was nill")
+		t.Fatalf("res.Error was nil")
 	}
 
 	if res.Error.Code != response.CodeInternal {
