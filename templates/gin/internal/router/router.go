@@ -3,9 +3,12 @@ package router
 import (
 	"fmt"
 	"log/slog"
+	"net/http"
 
+	"github.com/de2z/go-starter/core/response"
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
 	"github.com/de2z/go-starter/templates/gin/internal/middleware"
+	"github.com/de2z/go-starter/templates/gin/internal/respond"
 	"github.com/gin-gonic/gin"
 )
 
@@ -17,11 +20,18 @@ type Options struct {
 
 func New(opts Options) (*gin.Engine, error) {
 	route := gin.New()
-	route.Use(middleware.RequestID(), middleware.Logger(opts.Logger, "/healthz", "/readyz"), gin.Recovery())
 
 	if opts.Health == nil {
 		return nil, fmt.Errorf("router: health handler is required")
 	}
+
+	route.Use(middleware.RequestID(), middleware.Logger(opts.Logger, "/healthz", "/readyz"), gin.CustomRecovery(func(c *gin.Context, err any) {
+		respond.Error(c, http.StatusInternalServerError, response.CodeInternal, "internal server error")
+	}))
+
+	route.NoRoute(func(c *gin.Context) {
+		respond.Error(c, http.StatusNotFound, response.CodeNotFound, "route not found")
+	})
 
 	route.GET("/healthz", opts.Health.LivenessCheck)
 

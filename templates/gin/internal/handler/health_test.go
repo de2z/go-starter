@@ -1,10 +1,12 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/de2z/go-starter/core/response"
 	"github.com/gin-gonic/gin"
 )
 
@@ -37,8 +39,22 @@ func TestReadiness_ShuttingDown(t *testing.T) {
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/readyz", nil))
 
+	var res response.Body
+
+	if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
+		t.Fatalf("json.Unmarshal() err = %v", err)
+	}
+
+	if res.Error == nil {
+		t.Fatalf("Error was nill")
+	}
+
 	if w.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want = 503", w.Code)
+	}
+
+	if res.Error.Code != response.CodeUnavailable {
+		t.Errorf("code got = %s, want = %s", res.Error.Code, response.CodeUnavailable)
 	}
 }
 
@@ -54,6 +70,10 @@ func TestLiveness_OK(t *testing.T) {
 
 	if w.Code != http.StatusOK {
 		t.Errorf("status = %d, want = 200", w.Code)
+	}
+
+	if w.Body.String() != `{"data":{"status":"healthy"}}` {
+		t.Errorf("response got = %s, want = %s", w.Body.String(), `{"data":{"status":"healthy"}}`)
 	}
 }
 

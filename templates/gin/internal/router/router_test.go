@@ -1,13 +1,16 @@
 package router
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/de2z/go-starter/core/response"
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
 	"github.com/de2z/go-starter/templates/gin/internal/middleware"
+	"github.com/gin-gonic/gin"
 )
 
 func TestNew_HealthzRoute(t *testing.T) {
@@ -62,9 +65,24 @@ func TestNew_UnknownRoute(t *testing.T) {
 
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/unknown", nil))
 
+	var res response.Body
+
+	if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
+		t.Fatalf("json.Unmarshal(), err = %v", err)
+	}
+
+	if res.Error == nil {
+		t.Fatalf("res.Error was nill")
+	}
+
 	if w.Code != http.StatusNotFound {
 		t.Errorf("GET /unknown status = %d, want 404", w.Code)
 	}
+
+	if res.Error.Code != response.CodeNotFound {
+		t.Errorf("status error = %s, want = %s", res.Error.Code, response.CodeNotFound)
+	}
+
 }
 
 func TestNew_InvalidTrustedProxy(t *testing.T) {
@@ -112,4 +130,48 @@ func TestNew_SetsRequestIDHeader(t *testing.T) {
 	if w.Header().Get(middleware.HeaderRequestID) == "" {
 		t.Fatalf("X-Request-ID header is empty, want Request ID middleware to set it")
 	}
+}
+
+func TestNew_PanicResponse500(t *testing.T) {
+	r, err := New(Options{
+		Health: handler.NewHealthHandler(),
+	})
+
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+
+	r.GET("/panic", func(c *gin.Context) {
+		panic("boom")
+	})
+
+	w := httptest.NewRecorder()
+
+	req := httptest.NewRequest("GET", "/panic", nil)
+
+	r.ServeHTTP(w, req)
+
+	var res response.Body
+
+	if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
+		t.Fatalf("json.Unmarshal() error = %v", err)
+	}
+
+	if res.Error == nil {
+		t.Fatalf("res.Error was nill")
+	}
+
+	if res.Error.Code != response.CodeInternal {
+		t.Errorf("status got = %s, want = %s", res.Error.Code, response.CodeInternal)
+
+	}
+
+	if strings.Contains(w.Body.String(), "boom") {
+		t.Errorf("body leaks panic value: %s", w.Body.String())
+	}
+
+	if w.Code != http.StatusInternalServerError {
+		t.Errorf("code got = %d, want = %d", w.Code, http.StatusInternalServerError)
+	}
+
 }
