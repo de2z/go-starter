@@ -2,6 +2,7 @@ package config
 
 import (
 	"log/slog"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,14 @@ func setRequiredEnv(t *testing.T) {
 	t.Helper()
 	t.Setenv("DB_PASSWORD", "a")
 	t.Setenv("DB_USERNAME", "b")
+}
+
+func unsetEnv(t *testing.T, keys ...string) {
+	t.Helper()
+	for _, k := range keys {
+		t.Setenv(k, "")
+		os.Unsetenv(k)
+	}
 }
 
 func TestLoad_InvalidPort(t *testing.T) {
@@ -160,6 +169,7 @@ func TestLoad_MissingDBUsername(t *testing.T) {
 
 func TestLoad_DBDefaults(t *testing.T) {
 	setRequiredEnv(t)
+	unsetEnv(t, "DB_HOST", "DB_PORT", "DB_NAME", "DB_SSLMODE", "DB_MAX_CONNS", "DB_CONNECT_TIMEOUT")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("Expected no error got: %v", err)

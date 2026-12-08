@@ -1,0 +1,42 @@
+-include .env
+export
+APP := ./templates/gin/cmd/api
+MIGRATIONS := migrations
+GOOSE_DRIVER := postgres
+GOOSE_DBSTRING :=  host=$(DB_HOST) port=$(DB_PORT) user=$(DB_USERNAME) password=$(DB_PASSWORD) dbname=$(DB_NAME) sslmode=$(DB_SSLMODE)
+
+run:
+	go run $(APP)
+
+build:
+	go build -o bin/api $(APP)
+
+test:
+	go test ./...
+
+vet:
+	go vet ./...
+
+tidy:
+	go mod tidy
+
+db-up:
+	docker compose up -d
+
+db-down:
+	docker compose down
+
+migrate-status:
+	goose -dir $(MIGRATIONS) status
+
+migrate-up:
+	goose -dir $(MIGRATIONS) up
+
+migrate-down:
+	goose -dir $(MIGRATIONS) down
+
+migrate-create:
+	@test -n "$(name)" || (echo "usage: make migrate-create name=xxx" && exit 1)
+	goose -s -dir $(MIGRATIONS) create $(name) sql
+
+.PHONY: run build test vet tidy db-up db-down migrate-status migrate-up migrate-down migrate-create
