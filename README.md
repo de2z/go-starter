@@ -17,6 +17,7 @@ The first HTTP template uses [Gin](https://github.com/gin-gonic/gin). The `core/
 - **Health checks**: `/healthz` (liveness) and `/readyz` (readiness: shutdown state plus a database ping with a timeout).
 - **Consistent JSON responses**: `{"data": ...}` or `{"error": {...}}` everywhere, including unknown routes (404) and recovered panics (500).
 - **PostgreSQL**: `pgxpool` with a connection check on startup, a local database via Docker Compose, and SQL migrations with [goose](https://github.com/pressly/goose).
+- **Docker**: multi-stage build into a ~19 MB distroless image that runs as non-root. Graceful shutdown also works inside the container.
 - **Tooling**: Makefile, golangci-lint v2, and GitHub Actions CI that runs lint, migrations (up → reset → up) and the tests with `-race` against a real Postgres.
 
 ## Quick start
@@ -50,6 +51,17 @@ curl localhost:9090/healthz
 curl localhost:9090/readyz
 # {"data":{"status":"ready"}}
 ```
+
+### Run everything in Docker
+
+```bash
+cp .env.example .env
+make up             # build the API image and start API + PostgreSQL
+make migrate-up     # migrations run from the host through the exposed port
+curl localhost:9090/readyz
+```
+
+Inside Compose, the API reaches the database by its service name (`DB_HOST=postgres`). This overrides the `localhost` value from `.env`. The API container waits until PostgreSQL passes its healthcheck before it starts.
 
 ## Configuration
 
@@ -92,7 +104,10 @@ The defaults below are meant for **production** (JSON logs, `info` level, TLS to
 | `make vet` | Run `go vet` |
 | `make lint` | Run golangci-lint |
 | `make tidy` | Run `go mod tidy` |
-| `make db-up` / `make db-down` | Start / stop PostgreSQL (data is kept in a volume) |
+| `make db-up` | Start PostgreSQL only (use with `make run` for local development) |
+| `make up` | Build the image and start API + PostgreSQL in Docker |
+| `make db-down` | Stop all containers (data is kept in a volume) |
+| `make docker-build` | Build the API image as `go-starter:dev` |
 | `make migrate-status` | Show migration status |
 | `make migrate-up` / `make migrate-down` | Apply all / roll back the last migration |
 | `make migrate-create name=add_users` | Create a new numbered SQL migration |
@@ -116,7 +131,8 @@ The defaults below are meant for **production** (JSON logs, `info` level, TLS to
 │           ├── respond/      # Gin helpers that write the standard response
 │           └── router/       # routes, 404, panic recovery
 ├── migrations/               # goose SQL migrations
-├── compose.yaml              # local PostgreSQL
+├── compose.yaml              # PostgreSQL + API services
+├── Dockerfile                # multi-stage build → distroless image
 ├── Makefile
 └── .github/workflows/ci.yml
 ```
@@ -166,6 +182,7 @@ Send `X-Request-ID` (1–64 chars of `A-Z a-z 0-9 . _ -`) to trace a request end
 - **Internal details never reach the client.** Panic values and database errors are logged, but the response only contains a stable code and a generic message.
 - **Safe defaults, required secrets.** Defaults target production (JSON logs, `sslmode=require`). `DB_USERNAME` and `DB_PASSWORD` have no default, so a missing secret fails at startup instead of silently using a weak value.
 - **The DSN is built with `net/url`.** Passwords containing `@`, `/` or `:` are escaped correctly instead of breaking the connection string.
+- **Exec-form `ENTRYPOINT ["/api"]` on distroless, running as non-root.** The binary runs as PID 1 and receives SIGTERM from `docker stop` directly, so the graceful shutdown above also works in containers. With the shell form, the shell would receive the signal instead and Docker would kill the app after 10 seconds. The image has no shell or package manager, and `.env` is excluded from the build context.
 - **Fail fast on startup.** The app pings the database before it starts listening. If the database is unreachable, the process exits with a clear error instead of failing on the first request.
 
 ## Testing
@@ -183,7 +200,7 @@ Database integration tests use `t.Skip` when `DB_PASSWORD` is not set, so `go te
 
 ## Roadmap
 
-- [ ] Dockerfile (multi-stage) + API service in Compose
+- [x] Dockerfile (multi-stage) + API service in Compose
 - [ ] Chi template reusing `core/`
 - [ ] `gostarter` CLI to generate a new project from a template
 
