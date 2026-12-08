@@ -39,4 +39,7 @@ migrate-create:
 	@test -n "$(name)" || (echo "usage: make migrate-create name=xxx" && exit 1)
 	goose -s -dir $(MIGRATIONS) create $(name) sql
 
+lint:
+	golangci-lint run ./...
+
 .PHONY: run build test vet tidy db-up db-down migrate-status migrate-up migrate-down migrate-create

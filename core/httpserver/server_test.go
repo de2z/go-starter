@@ -81,7 +81,7 @@ func TestRun_PortInUse(t *testing.T) {
 		t.Fatalf("listen: %v", err)
 	}
 
-	defer ln.Close()
+	t.Cleanup(func() { _ = ln.Close() })
 
 	srv := New(Options{
 		Addr:    ln.Addr().String(),
