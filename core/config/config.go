@@ -17,6 +17,7 @@ type Config struct {
 	HTTP     HTTPConfig
 	Shutdown ShutdownConfig
 	Log      LogConfig
+	DB       DBConfig
 }
 
 type AppConfig struct {
@@ -43,6 +44,17 @@ type ShutdownConfig struct {
 type LogConfig struct {
 	Level  slog.Level
 	Format string
+}
+
+type DBConfig struct {
+	Name           string
+	Host           string
+	Username       string
+	Password       string
+	Port           string
+	SSLMode        string
+	MaxConns       int
+	ConnectTimeout time.Duration
 }
 
 func Load() (*Config, error) {
@@ -132,6 +144,52 @@ func Load() (*Config, error) {
 	cfg.Log.Format = getString("LOG_FORMAT", "json")
 
 	if err = validLogFormat("LOG_FORMAT", cfg.Log.Format); err != nil {
+		errs = append(errs, err)
+	}
+
+	cfg.DB.Host = getString("DB_HOST", "localhost")
+	cfg.DB.Name = getString("DB_NAME", "go_starter")
+	cfg.DB.Port = getString("DB_PORT", "5432")
+
+	if err := validPort("DB_PORT", cfg.DB.Port); err != nil {
+		errs = append(errs, err)
+	}
+
+	cfg.DB.Username = getString("DB_USERNAME", "")
+	if cfg.DB.Username == "" {
+		errs = append(errs, errors.New("DB_USERNAME is required"))
+	}
+
+	cfg.DB.Password = getString("DB_PASSWORD", "")
+	if cfg.DB.Password == "" {
+		errs = append(errs, errors.New("DB_PASSWORD is required"))
+	}
+
+	cfg.DB.SSLMode = getString("DB_SSLMODE", "require")
+	mapSslMode := map[string]bool{
+		"require":     true,
+		"disable":     true,
+		"verify-ca":   true,
+		"verify-full": true,
+	}
+
+	if !mapSslMode[cfg.DB.SSLMode] {
+		errs = append(errs, fmt.Errorf("DB_SSLMODE must be one of disable, require, verify-ca, verify-full, got %q", cfg.DB.SSLMode))
+	}
+
+	cfg.DB.MaxConns, err = getInt("DB_MAX_CONNS", 10)
+
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	if cfg.DB.MaxConns < 1 {
+		errs = append(errs, fmt.Errorf("DB_MAX_CONNS must be >= 1, got %d", cfg.DB.MaxConns))
+	}
+
+	cfg.DB.ConnectTimeout, err = getDuration("DB_CONNECT_TIMEOUT", 5*time.Second)
+
+	if err != nil {
 		errs = append(errs, err)
 	}
 
