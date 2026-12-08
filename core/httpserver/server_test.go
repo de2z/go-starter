@@ -35,7 +35,7 @@ func TestRun_GracefulShutdownReturnsNil(t *testing.T) {
 			t.Fatalf("Run() error = %v, want nil", err)
 		}
 	case <-time.After(3 * time.Second):
-		t.Fatalf("Run() did not return after context cancle")
+		t.Fatalf("Run() did not return after context cancel")
 	}
 }
 
@@ -50,7 +50,7 @@ func TestRun_CallOnShutdown(t *testing.T) {
 		OnShutdown:      func() { called.Store(true) },
 	})
 
-	ctx, cancle := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.Background())
 
 	errCh := make(chan error, 1)
 
@@ -58,7 +58,7 @@ func TestRun_CallOnShutdown(t *testing.T) {
 
 	time.Sleep(100 * time.Millisecond)
 
-	cancle()
+	cancel()
 
 	select {
 	case err := <-errCh:
@@ -66,7 +66,7 @@ func TestRun_CallOnShutdown(t *testing.T) {
 			t.Fatalf("Run() error = %v, want nill", err)
 		}
 	case <-time.After(3 * time.Second):
-		t.Fatalf("Run() did not return after context cancle")
+		t.Fatalf("Run() did not return after context cancel")
 	}
 
 	if !called.Load() {

@@ -16,7 +16,7 @@ import (
 func TestNew_HealthzRoute(t *testing.T) {
 	r, err := New(Options{
 		TrustedProxies: nil,
-		Health:         handler.NewHealthHandler(),
+		Health:         handler.NewHealthHandler(nil),
 	})
 
 	if err != nil {
@@ -35,7 +35,7 @@ func TestNew_HealthzRoute(t *testing.T) {
 func TestNew_ReadyzRoute(t *testing.T) {
 	r, err := New(Options{
 		TrustedProxies: nil,
-		Health:         handler.NewHealthHandler(),
+		Health:         handler.NewHealthHandler(nil),
 	})
 
 	if err != nil {
@@ -54,7 +54,7 @@ func TestNew_ReadyzRoute(t *testing.T) {
 func TestNew_UnknownRoute(t *testing.T) {
 	r, err := New(Options{
 		TrustedProxies: nil,
-		Health:         handler.NewHealthHandler(),
+		Health:         handler.NewHealthHandler(nil),
 	})
 
 	if err != nil {
@@ -88,7 +88,7 @@ func TestNew_UnknownRoute(t *testing.T) {
 func TestNew_InvalidTrustedProxy(t *testing.T) {
 	_, err := New(Options{
 		TrustedProxies: []string{"invalid"},
-		Health:         handler.NewHealthHandler(),
+		Health:         handler.NewHealthHandler(nil),
 	})
 
 	if err == nil {
@@ -116,7 +116,7 @@ func TestNew_NilHealth(t *testing.T) {
 func TestNew_SetsRequestIDHeader(t *testing.T) {
 	r, err := New(Options{
 		TrustedProxies: nil,
-		Health:         handler.NewHealthHandler(),
+		Health:         handler.NewHealthHandler(nil),
 	})
 
 	if err != nil {
@@ -134,7 +134,7 @@ func TestNew_SetsRequestIDHeader(t *testing.T) {
 
 func TestNew_PanicResponse500(t *testing.T) {
 	r, err := New(Options{
-		Health: handler.NewHealthHandler(),
+		Health: handler.NewHealthHandler(nil),
 	})
 
 	if err != nil {

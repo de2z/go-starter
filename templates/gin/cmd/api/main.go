@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/de2z/go-starter/core/config"
+	"github.com/de2z/go-starter/core/database"
 	"github.com/de2z/go-starter/core/httpserver"
 	"github.com/de2z/go-starter/core/logger"
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
@@ -46,7 +47,30 @@ func run() error {
 
 	slog.SetDefault(log)
 
-	handlerHealth := handler.NewHealthHandler()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+
+	defer stop()
+
+	pool, err := database.Connect(ctx, database.Options{
+		Host:           cfg.DB.Host,
+		Port:           cfg.DB.Port,
+		Name:           cfg.DB.Name,
+		User:           cfg.DB.Username,
+		Password:       cfg.DB.Password,
+		SSLMode:        cfg.DB.SSLMode,
+		MaxConns:       cfg.DB.MaxConns,
+		ConnectTimeout: cfg.DB.ConnectTimeout,
+	})
+
+	if err != nil {
+		return fmt.Errorf("connect database: %w", err)
+	}
+
+	defer pool.Close()
+
+	log.Info("database connected", "host", cfg.DB.Host, "name", cfg.DB.Name)
+
+	handlerHealth := handler.NewHealthHandler(pool)
 
 	r, err := router.New(router.Options{
 		TrustedProxies: cfg.HTTP.TrustedProxies,
@@ -72,9 +96,6 @@ func run() error {
 		Logger:            log,
 		OnShutdown:        handlerHealth.MarkShuttingDown,
 	})
-
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 
 	return srv.Run(ctx)
 
