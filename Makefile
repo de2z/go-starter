@@ -42,4 +42,4 @@ migrate-create:
 lint:
 	golangci-lint run ./...
 
-.PHONY: run build test vet tidy db-up db-down migrate-status migrate-up migrate-down migrate-create
+.PHONY: run build test vet tidy db-up db-down migrate-status migrate-up migrate-down migrate-create lint
