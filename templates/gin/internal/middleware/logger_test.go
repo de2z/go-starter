@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/de2z/go-starter/core/requestid"
 	"github.com/gin-gonic/gin"
 )
 
@@ -128,7 +129,7 @@ func TestLogger_IncludeRequestID(t *testing.T) {
 
 	m := parseLog(t, &buf)
 
-	want := w.Header().Get(HeaderRequestID)
+	want := w.Header().Get(requestid.Header)
 
 	if m["request_id"] != want {
 		t.Fatalf("Logger request_id=%s", m["request_id"])

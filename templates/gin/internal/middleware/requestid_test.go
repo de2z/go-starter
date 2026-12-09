@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/de2z/go-starter/core/requestid"
 	"github.com/gin-gonic/gin"
 )
 
@@ -14,7 +15,7 @@ func newTestRouter() *gin.Engine {
 	r := gin.New()
 	r.Use(RequestID())
 	r.GET("/", func(c *gin.Context) {
-		c.String(http.StatusOK, RequestIDFromContext(c.Request.Context()))
+		c.String(http.StatusOK, requestid.FromContext(c.Request.Context()))
 	})
 
 	return r
@@ -23,7 +24,7 @@ func newTestRouter() *gin.Engine {
 func doRequest(r http.Handler, incomingID string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	if incomingID != "" {
-		req.Header.Set(HeaderRequestID, incomingID)
+		req.Header.Set(requestid.Header, incomingID)
 	}
 
 	w := httptest.NewRecorder()
@@ -34,14 +35,14 @@ func doRequest(r http.Handler, incomingID string) *httptest.ResponseRecorder {
 
 func TestRequestID_GenerateWhenMissing(t *testing.T) {
 	w := doRequest(newTestRouter(), "")
-	if got := w.Header().Get(HeaderRequestID); got == "" {
+	if got := w.Header().Get(requestid.Header); got == "" {
 		t.Fatalf("X-Request-ID header is empty, want a generated id")
 	}
 }
 
 func TestRequestID_KeepsValidIncoming(t *testing.T) {
 	w := doRequest(newTestRouter(), "abc-123")
-	if got := w.Header().Get(HeaderRequestID); got != "abc-123" {
+	if got := w.Header().Get(requestid.Header); got != "abc-123" {
 		t.Errorf("X-Request-ID = %q, want %q", got, "abc-123")
 	}
 }
@@ -59,7 +60,7 @@ func TestRequestID_ReplacesInvalidIncoming(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := doRequest(newTestRouter(), tc.incoming)
-			if got := w.Header().Get(HeaderRequestID); got == tc.incoming || got == "" {
+			if got := w.Header().Get(requestid.Header); got == tc.incoming || got == "" {
 				t.Errorf("X-Request-ID = %q, want a new generated id", got)
 			}
 		})
@@ -68,7 +69,7 @@ func TestRequestID_ReplacesInvalidIncoming(t *testing.T) {
 
 func TestRequestID_AvailableInContext(t *testing.T) {
 	w := doRequest(newTestRouter(), "")
-	header := w.Header().Get(HeaderRequestID)
+	header := w.Header().Get(requestid.Header)
 	body := w.Body.String()
 
 	if body != header {

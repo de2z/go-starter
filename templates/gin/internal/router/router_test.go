@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/de2z/go-starter/core/requestid"
 	"github.com/de2z/go-starter/core/response"
 	"github.com/de2z/go-starter/templates/gin/internal/handler"
-	"github.com/de2z/go-starter/templates/gin/internal/middleware"
 	"github.com/gin-gonic/gin"
 )
 
@@ -127,7 +127,7 @@ func TestNew_SetsRequestIDHeader(t *testing.T) {
 
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 
-	if w.Header().Get(middleware.HeaderRequestID) == "" {
+	if w.Header().Get(requestid.Header) == "" {
 		t.Fatalf("X-Request-ID header is empty, want Request ID middleware to set it")
 	}
 }

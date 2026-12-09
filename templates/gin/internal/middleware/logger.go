@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/de2z/go-starter/core/requestid"
 	"github.com/gin-gonic/gin"
 )
 
@@ -43,7 +44,7 @@ func Logger(log *slog.Logger, skipPaths ...string) gin.HandlerFunc {
 				slog.Int("status", status),
 				slog.Duration("duration", time.Since(start)),
 				slog.String("ip", c.ClientIP()),
-				slog.String("request_id", RequestIDFromContext(c.Request.Context())),
+				slog.String("request_id", requestid.FromContext(c.Request.Context())),
 				slog.Int("bytes", c.Writer.Size()),
 			)
 		}()

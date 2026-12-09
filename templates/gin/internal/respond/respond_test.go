@@ -7,6 +7,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/de2z/go-starter/core/requestid"
 	"github.com/de2z/go-starter/core/response"
 	"github.com/de2z/go-starter/templates/gin/internal/middleware"
 	"github.com/gin-gonic/gin"
@@ -69,7 +70,7 @@ func TestError_IncludeRequestID(t *testing.T) {
 	if body.Error.RequestID == "" {
 		t.Errorf("request id = %s", body.Error.RequestID)
 	}
-	header := w.Header().Get(middleware.HeaderRequestID)
+	header := w.Header().Get(requestid.Header)
 
 	if header != body.Error.RequestID {
 		t.Errorf("request_id = %s, header = %s, want same", body.Error.RequestID, header)
