@@ -20,8 +20,11 @@ vet:
 tidy:
 	go mod tidy
 
+up:
+	docker compose up -d --build
+
 db-up:
-	docker compose up -d
+	docker compose up -d postgres
 
 db-down:
 	docker compose down
@@ -45,4 +48,4 @@ lint:
 docker-build:
 	docker build -t go-starter:dev .
 
-.PHONY: run build test vet tidy db-up db-down migrate-status migrate-up migrate-down migrate-create lint docker-build
+.PHONY: run build test vet tidy up db-up db-down migrate-status migrate-up migrate-down migrate-create lint docker-build
