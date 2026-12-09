@@ -8,9 +8,9 @@ import (
 	"testing"
 )
 
-func TestNew_JSONIncludeBaseAttr(t *testing.T) {
+func TestLevelForStatus_JSONIncludeBaseAttr(t *testing.T) {
 	var buf bytes.Buffer
-	log := New(&buf, Options{
+	log := LevelForStatus(&buf, Options{
 		Level:   slog.LevelDebug,
 		Format:  "json",
 		AppName: "test-app",
@@ -29,10 +29,10 @@ func TestNew_JSONIncludeBaseAttr(t *testing.T) {
 	}
 }
 
-func TestNew_LevelInfo(t *testing.T) {
+func TestLevelForStatus_LevelInfo(t *testing.T) {
 	var buf bytes.Buffer
 
-	log := New(&buf, Options{
+	log := LevelForStatus(&buf, Options{
 		Level:   slog.LevelInfo,
 		Format:  "json",
 		AppName: "test-app",
@@ -46,9 +46,9 @@ func TestNew_LevelInfo(t *testing.T) {
 	}
 }
 
-func TestNew_TextIncludeBaseAttr(t *testing.T) {
+func TestLevelForStatus_TextIncludeBaseAttr(t *testing.T) {
 	var buf bytes.Buffer
-	log := New(&buf, Options{
+	log := LevelForStatus(&buf, Options{
 		Level:   slog.LevelDebug,
 		Format:  "text",
 		AppName: "test-app",
@@ -65,9 +65,9 @@ func TestNew_TextIncludeBaseAttr(t *testing.T) {
 	}
 }
 
-func TestNew_UnknownFormatFallsBackToJSON(t *testing.T) {
+func TestLevelForStatus_UnknownFormatFallsBackToJSON(t *testing.T) {
 	var buf bytes.Buffer
-	log := New(&buf, Options{
+	log := LevelForStatus(&buf, Options{
 		Level:   slog.LevelDebug,
 		Format:  "xml",
 		AppName: "test-app",

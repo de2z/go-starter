@@ -12,7 +12,7 @@ type Options struct {
 	Env     string
 }
 
-func New(w io.Writer, opts Options) *slog.Logger {
+func LevelForStatus(w io.Writer, opts Options) *slog.Logger {
 
 	ho := &slog.HandlerOptions{
 		Level: opts.Level,
