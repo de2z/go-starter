@@ -4,19 +4,10 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/de2z/go-starter/core/logger"
 	"github.com/de2z/go-starter/core/requestid"
 	"github.com/gin-gonic/gin"
 )
-
-func levelForStatus(status int) slog.Level {
-	if status >= 500 {
-		return slog.LevelError
-	} else if status >= 400 {
-		return slog.LevelWarn
-	}
-
-	return slog.LevelInfo
-}
 
 func Logger(log *slog.Logger, skipPaths ...string) gin.HandlerFunc {
 	if log == nil {
@@ -37,7 +28,7 @@ func Logger(log *slog.Logger, skipPaths ...string) gin.HandlerFunc {
 		start := time.Now()
 		defer func() {
 			status := c.Writer.Status()
-			log.LogAttrs(c.Request.Context(), levelForStatus(status), "http request",
+			log.LogAttrs(c.Request.Context(), logger.LevelForStatus(status), "http request",
 				slog.String("method", c.Request.Method),
 				slog.String("route", c.FullPath()),
 				slog.String("path", c.Request.URL.Path),
