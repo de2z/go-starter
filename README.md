@@ -201,7 +201,7 @@ Database integration tests use `t.Skip` when `DB_PASSWORD` is not set, so `go te
 ## Roadmap
 
 - [x] Dockerfile (multi-stage) + API service in Compose
-- [ ] Chi template reusing `core/`
+- [x] Chi template reusing `core/`
 - [ ] `gostarter` CLI to generate a new project from a template
 
 ## License
