@@ -1,10 +1,11 @@
 package response
 
 const (
-	CodeBadRequest  = "bad_request"
-	CodeNotFound    = "not_found"
-	CodeInternal    = "internal_error"
-	CodeUnavailable = "service_unavailable"
+	CodeBadRequest       = "bad_request"
+	CodeNotFound         = "not_found"
+	CodeInternal         = "internal_error"
+	CodeUnavailable      = "service_unavailable"
+	CodeMethodNotAllowed = "method_not_allowed"
 )
 
 type Error struct {
