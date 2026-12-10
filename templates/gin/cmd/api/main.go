@@ -38,7 +38,7 @@ func run() error {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	log := logger.LevelForStatus(os.Stdout, logger.Options{
+	log := logger.New(os.Stdout, logger.Options{
 		Level:   cfg.Log.Level,
 		Format:  cfg.Log.Format,
 		AppName: cfg.App.Name,
