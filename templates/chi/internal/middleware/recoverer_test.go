@@ -3,6 +3,7 @@ package middleware
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -68,4 +69,20 @@ func TestRecoverer_NoPanicPassesThrough(t *testing.T) {
 	if logBuf.Len() != 0 {
 		t.Errorf("logBuf len = %d", logBuf.Len())
 	}
+}
+
+func TestRecoverer_RepanicsAbortHandler(t *testing.T) {
+	h := Recoverer(slog.New(slog.DiscardHandler))(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		panic(http.ErrAbortHandler)
+	}))
+
+	defer func() {
+		rec := recover()
+		err, ok := rec.(error)
+		if !ok || !errors.Is(err, http.ErrAbortHandler) {
+			t.Errorf("recover() = %v, want http.ErrAbortHandler", rec)
+		}
+	}()
+
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/x", nil))
 }

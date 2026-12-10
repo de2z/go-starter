@@ -7,12 +7,12 @@ GOOSE_DRIVER := postgres
 GOOSE_DBSTRING :=  host=$(DB_HOST) port=$(DB_PORT) user=$(DB_USERNAME) password=$(DB_PASSWORD) dbname=$(DB_NAME) sslmode=$(DB_SSLMODE)
 
 check-template:
-	@test -d ./templates/$(TEMPLATE) || (echo "unknown TEMPLATE=$(TEMPLATE) (gin|chi)"; exit 1)
+	@test -d ./templates/$(TEMPLATE)/cmd/api || (echo "unknown TEMPLATE=$(TEMPLATE) (gin|chi)"; exit 1)
 
-run:
+run: check-template
 	go run $(APP)
 
-build:
+build: check-template
 	go build -o bin/api $(APP)
 
 test:
