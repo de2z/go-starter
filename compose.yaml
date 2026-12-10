@@ -1,6 +1,9 @@
 services:
   api:
-    build: .
+    build:
+      context: .
+      args:
+        TEMPLATE: ${TEMPLATE:-gin}
     env_file: .env
     environment:
       DB_HOST: postgres

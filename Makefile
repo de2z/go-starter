@@ -1,9 +1,13 @@
 -include .env
 export
-APP := ./templates/gin/cmd/api
+TEMPLATE ?= gin
+APP := ./templates/$(TEMPLATE)/cmd/api
 MIGRATIONS := migrations
 GOOSE_DRIVER := postgres
 GOOSE_DBSTRING :=  host=$(DB_HOST) port=$(DB_PORT) user=$(DB_USERNAME) password=$(DB_PASSWORD) dbname=$(DB_NAME) sslmode=$(DB_SSLMODE)
+
+check-template:
+	@test -d ./templates/$(TEMPLATE) || (echo "unknown TEMPLATE=$(TEMPLATE) (gin|chi)"; exit 1)
 
 run:
 	go run $(APP)
@@ -46,6 +50,6 @@ lint:
 	golangci-lint run ./...
 
 docker-build:
-	docker build -t go-starter:dev .
+	docker build --build-arg TEMPLATE=$(TEMPLATE) -t go-starter:$(TEMPLATE) .
 
-.PHONY: run build test vet tidy up db-up db-down migrate-status migrate-up migrate-down migrate-create lint docker-build
+.PHONY: check-template run build test vet tidy up db-up db-down migrate-status migrate-up migrate-down migrate-create lint docker-build
