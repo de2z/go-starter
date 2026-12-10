@@ -23,8 +23,9 @@ func TestLevelForStatus(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(fmt.Sprint(tc.status), func(t *testing.T) {
-			if tc.want != LevelForStatus(tc.status) {
-				t.Errorf("Status got = %v, want = %v", LevelForStatus(tc.status), tc.want)
+			got := LevelForStatus(tc.status)
+			if got != tc.want {
+				t.Errorf("got %v, want %v", got, tc.want)
 			}
 		})
 	}
