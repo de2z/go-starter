@@ -30,3 +30,13 @@ func TestRewriteGoMod(t *testing.T) {
 		t.Errorf("rewriteGoMod() =\n%s\nwant\n%s", got, want)
 	}
 }
+
+func TestRewriteImports_IgnoresNonImportText(t *testing.T) {
+	in := "// see https://github.com/de2z/go-starter/blob/master/README.md\n"
+
+	got := rewriteImports(in, "chi", "github.com/budi/shop")
+
+	if got != in {
+		t.Errorf("rewriteImports() changed non-import text:\n%s", got)
+	}
+}

@@ -55,7 +55,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 
-	_, _ = fmt.Fprintf(stdout, "would generate %s (%s) into %s\n", opts.Name, opts.Template, opts.Dir)
+	_, err := fmt.Fprintf(stdout, "created %s (%s) in %s\n\nnext steps:\n  cd %s\n  cp .env.example .env\n  make db-up && make migrate-up\n  make run\n", opts.Name, opts.Template, opts.Dir, opts.Dir)
 
-	return nil
+	return err
 }

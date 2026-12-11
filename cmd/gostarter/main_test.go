@@ -22,7 +22,7 @@ func TestRun_OK(t *testing.T) {
 		t.Fatalf("run() error = %v\nstderr: %s", err, stderr.String())
 	}
 
-	if !strings.Contains(stdout.String(), "would generate shop (chi)") {
+	if !strings.Contains(stdout.String(), "created shop (chi)") {
 		t.Errorf("stdout = %q", stdout.String())
 	}
 }
