@@ -41,6 +41,7 @@ func TestGenerate_Chi(t *testing.T) {
 	for _, p := range []string{
 		filepath.Join(dir, "internal", "router", "router.go"),
 		filepath.Join(dir, "core", "response", "response.go"),
+		filepath.Join(dir, "README.md"),
 	} {
 		if _, err := os.Stat(p); err != nil {
 			t.Errorf("expected file %s: %v", p, err)

@@ -18,7 +18,7 @@ func Generate(src fs.FS, opts Options) error {
 
 	fixups := buildFixups(opts)
 
-	return fs.WalkDir(src, ".", func(path string, d fs.DirEntry, err error) error {
+	if err := fs.WalkDir(src, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -62,5 +62,9 @@ func Generate(src fs.FS, opts Options) error {
 		}
 
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+
+	return writeReadme(opts.Dir, opts)
 }
