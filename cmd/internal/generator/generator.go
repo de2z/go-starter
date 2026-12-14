@@ -16,6 +16,8 @@ func Generate(src fs.FS, opts Options) error {
 		return err
 	}
 
+	fixups := buildFixups(opts)
+
 	return fs.WalkDir(src, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -40,6 +42,14 @@ func Generate(src fs.FS, opts Options) error {
 		} else if path == "go.mod" {
 			data = []byte(rewriteGoMod(string(data), opts.Module))
 		}
+
+		fixed, err := applyFixups(path, string(data), fixups)
+
+		if err != nil {
+			return err
+		}
+
+		data = []byte(fixed)
 
 		out := filepath.Join(opts.Dir, filepath.FromSlash(dst))
 
