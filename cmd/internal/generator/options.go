@@ -52,3 +52,7 @@ func checkTarget(dir string) error {
 
 	return nil
 }
+
+func (o Options) dbName() string {
+	return strings.ReplaceAll(o.Name, "-", "_")
+}

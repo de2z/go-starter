@@ -28,8 +28,8 @@ func TestGenerate_RealProjectBuilds(t *testing.T) {
 
 	for _, tmpl := range []string{"gin", "chi"} {
 		t.Run(tmpl, func(t *testing.T) {
-			dir := filepath.Join(t.TempDir(), "shop")
-			err := Generate(gostarter.Files, Options{Name: "shop", Module: "example.com/shop", Template: tmpl, Dir: dir})
+			dir := filepath.Join(t.TempDir(), "my-shop")
+			err := Generate(gostarter.Files, Options{Name: "my-shop", Module: "example.com/shop", Template: tmpl, Dir: dir})
 
 			if err != nil {
 				t.Fatalf("error = %v", err)

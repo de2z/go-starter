@@ -13,10 +13,10 @@ import (
 func testFS() fstest.MapFS {
 	return fstest.MapFS{
 		"go.mod":                                  {Data: []byte("module github.com/de2z/go-starter\n\ngo 1.27\n")},
-		"core/config/config.go":                   {Data: []byte("package config\n")},
 		"templates/gin/cmd/api/main.go":           {Data: []byte("package main\n")},
 		"templates/chi/cmd/api/main.go":           {Data: []byte("package main\n\nimport \"github.com/de2z/go-starter/templates/chi/internal/router\"\n")},
 		"templates/chi/internal/router/router.go": {Data: []byte("package router\n")},
+		"core/response/response.go":               {Data: []byte("package response\n")},
 	}
 
 }
@@ -40,7 +40,7 @@ func TestGenerate_Chi(t *testing.T) {
 
 	for _, p := range []string{
 		filepath.Join(dir, "internal", "router", "router.go"),
-		filepath.Join(dir, "core", "config", "config.go"),
+		filepath.Join(dir, "core", "response", "response.go"),
 	} {
 		if _, err := os.Stat(p); err != nil {
 			t.Errorf("expected file %s: %v", p, err)

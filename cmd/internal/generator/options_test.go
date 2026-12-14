@@ -66,3 +66,22 @@ func TestCheckTarget_NotEmpty(t *testing.T) {
 		t.Error("Check Target was nill want error")
 	}
 }
+
+func TestDBName(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{"shop", "shop"},
+		{"my-shop", "my_shop"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := Options{Name: tc.name}
+			if tc.want != opts.dbName() {
+				t.Errorf("got = %s, want = %s", opts.dbName(), tc.want)
+			}
+		})
+	}
+}

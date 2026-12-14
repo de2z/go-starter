@@ -58,3 +58,28 @@ func TestApplyFixups(t *testing.T) {
 	}
 
 }
+
+func TestBuildFixups_NoStarterNameLeft(t *testing.T) {
+	fixups := buildFixups(Options{Name: "my-shop"})
+
+	for _, file := range []string{".env.example", "core/config/config.go", ".github/workflows/ci.yml"} {
+		data, err := fs.ReadFile(gostarter.Files, file)
+		if err != nil {
+			t.Fatalf("read %s: %v", file, err)
+		}
+		got, err := applyFixups(file, string(data), fixups)
+		if err != nil {
+			t.Fatalf("applyFixups(%s): %v", file, err)
+		}
+
+		for _, word := range []string{"go-starter", "go_starter"} {
+			if strings.Contains(got, word) {
+				t.Errorf("%s still contains %q after fixups:\n%s", file, word, got)
+			}
+		}
+
+		if file == ".env.example" && !strings.Contains(got, "DB_NAME=my_shop") {
+			t.Errorf(".env.example missing DB_NAME=my_shop:\n%s", got)
+		}
+	}
+}
