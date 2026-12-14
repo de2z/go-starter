@@ -8,6 +8,13 @@ A production-minded Go API starter with a **framework-agnostic core**. Config, l
 
 It ships with two HTTP templates, [Gin](https://github.com/gin-gonic/gin) and [Chi](https://github.com/go-chi/chi). Both are built on the same `core/` packages and behave identically: the same JSON format, request IDs, log lines, health checks and error handling. The `core/` packages do not import any HTTP framework.
 
+Use the `gostarter` CLI to create your own project from either template:
+
+```bash
+go install github.com/de2z/go-starter/cmd/gostarter@latest
+gostarter new -module github.com/you/shop -template chi shop
+```
+
 ## Features
 
 - **Config from environment**: validated on startup. All errors are reported at once (`errors.Join`). Defaults are safe for production, and required secrets have no default.
@@ -20,6 +27,45 @@ It ships with two HTTP templates, [Gin](https://github.com/gin-gonic/gin) and [C
 - **PostgreSQL**: `pgxpool` with a connection check on startup, a local database via Docker Compose, and SQL migrations with [goose](https://github.com/pressly/goose).
 - **Docker**: multi-stage build into a ~19 MB distroless image that runs as non-root. Graceful shutdown also works inside the container.
 - **Tooling**: Makefile, golangci-lint v2, and GitHub Actions CI that runs lint, migrations (up → reset → up) and the tests with `-race` against a real Postgres.
+- **Project generator**: `gostarter new` writes a clean project with only the chosen template, your module path in every import, and your project name in the config, `.env.example` and CI.
+
+## Create a new project
+
+Install the CLI once:
+
+```bash
+go install github.com/de2z/go-starter/cmd/gostarter@latest
+```
+
+This puts `gostarter` in `$(go env GOPATH)/bin`, so make sure that directory is on your `PATH`. The starter files are embedded in the binary, so the CLI needs no network access or git when it runs.
+
+Then create a project:
+
+```bash
+gostarter new -module github.com/you/shop -template chi shop
+cd shop
+cp .env.example .env
+make db-up && make migrate-up
+make run
+```
+
+| Flag / argument | Default | Description |
+|---|---|---|
+| `-module` | **required** | Go module path of the new project |
+| `-template` | `gin` | `gin` or `chi` |
+| `<name>` | **required** | Target directory. Its last element is the project name: lowercase letters, digits and `-` |
+
+Flags must come **before** the name (`gostarter new -template chi shop`, not `gostarter new shop -template chi`). This is how Go's standard `flag` package parses arguments.
+
+What the generated project gets:
+
+- `cmd/api/` and `internal/` from the chosen template, `core/` unchanged. There is no `templates/` directory and no code from the other template.
+- Every import rewritten from `github.com/de2z/go-starter/...` to your module path, and `go.mod` renamed.
+- A Makefile, Dockerfile and `compose.yaml` that build `./cmd/api` directly, without the `TEMPLATE` switch.
+- Your project name as the default `APP_NAME`, and as `DB_NAME` with `-` turned into `_` (`my-shop` → `my_shop`), in `core/config`, `.env.example` and the CI workflow.
+- Its own short `README.md`.
+
+The target directory must not exist or must be empty. The generator never overwrites files. The other template's dependencies are still listed in `go.mod`. They don't affect the build, and `go mod tidy` removes them.
 
 ## Quick start
 
@@ -146,6 +192,10 @@ The defaults below are meant for **production** (JSON logs, `info` level, TLS to
 │           ├── middleware/   # request ID, request logging, JSON panic recoverer
 │           ├── respond/
 │           └── router/       # routes, 404, 405, middleware order
+├── cmd/
+│   ├── gostarter/            # the CLI: parses arguments, prints next steps
+│   └── internal/generator/   # validation, path mapping, import rewriting, build-file fixups
+├── starter.go                # //go:embed of the files a new project gets (an explicit allowlist)
 ├── migrations/               # goose SQL migrations
 ├── compose.yaml              # PostgreSQL + API services
 ├── Dockerfile                # multi-stage build → distroless image
@@ -215,6 +265,8 @@ Send `X-Request-ID` (1–64 chars of `A-Z a-z 0-9 . _ -`) to trace a request end
 - **Exec-form `ENTRYPOINT ["/api"]` on distroless, running as non-root.** The binary runs as PID 1 and receives SIGTERM from `docker stop` directly, so the graceful shutdown above also works in containers. With the shell form, the shell would receive the signal instead and Docker would kill the app after 10 seconds. The image has no shell or package manager, and `.env` is excluded from the build context.
 - **In Chi, the logger wraps the recoverer.** The middleware order is `RequestID → Logger → Recoverer`. The recoverer writes the 500 response through the logger's response wrapper, so a panicking request is logged as `status=500 level=ERROR`. With the order reversed, the panic would skip the logger and the request would not be logged at all. A router test locks this order in.
 - **Fail fast on startup.** The app pings the database before it starts listening. If the database is unreachable, the process exits with a clear error instead of failing on the first request.
+- **The CLI embeds an explicit allowlist of files.** `starter.go` names every file and directory a new project gets, instead of embedding the whole repository. That keeps a local `.env` with real credentials out of the binary, and a test fails if `.env` is ever embedded.
+- **Build-file fixups fail loudly.** The generator edits the Makefile, Dockerfile, `compose.yaml`, `.env.example`, CI and config defaults through a table of exact text replacements. If a replacement no longer matches (because a starter file changed), generation stops with an error instead of writing a broken project. Tests check every replacement against the real embedded files and assert that no `TEMPLATE` switch or `go-starter` name is left behind.
 
 ## Testing
 
@@ -229,11 +281,13 @@ Database integration tests use `t.Skip` when `DB_PASSWORD` is not set, so `go te
 2. migrations: `up` → `reset` → `up` (verifies every Down migration)
 3. `go vet` and `go test -race`
 
+The generator has an end-to-end test that generates a Gin and a Chi project from the real embedded files into a temporary directory and runs `go build ./...` and `go vet ./...` inside each one. It takes a few seconds. `go test -short ./...` skips it.
+
 ## Roadmap
 
 - [x] Dockerfile (multi-stage) + API service in Compose
 - [x] Chi template reusing `core/`
-- [ ] `gostarter` CLI to generate a new project from a template
+- [x] `gostarter` CLI to generate a new project from a template
 
 ## License
 
