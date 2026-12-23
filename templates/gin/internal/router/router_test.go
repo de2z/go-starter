@@ -13,6 +13,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+type fakeModule struct{}
+
+func (fakeModule) RegisterRoutes(r gin.IRouter) {
+	r.GET("/fake", func(c *gin.Context) { c.Status(http.StatusTeapot) })
+}
+
 func TestNew_HealthzRoute(t *testing.T) {
 	r, err := New(Options{
 		TrustedProxies: nil,
@@ -207,4 +213,45 @@ func TestNew_PanicResponse500(t *testing.T) {
 		t.Errorf("code got = %d, want = %d", w.Code, http.StatusInternalServerError)
 	}
 
+}
+
+func TestNew_RegisterModules(t *testing.T) {
+	r, err := New(Options{
+		Health:  handler.NewHealthHandler(nil),
+		Modules: []Module{fakeModule{}},
+	})
+
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/fake", nil))
+
+	if w.Code != http.StatusTeapot {
+		t.Errorf("GET /fake status = %d, want = %d", w.Code, http.StatusTeapot)
+	}
+
+	if w.Header().Get(requestid.Header) == "" {
+		t.Error("GET /fake has no request ID header, module routes must get middleware")
+	}
+}
+
+func TestNew_NilModule(t *testing.T) {
+	r, err := New(Options{
+		Health:  handler.NewHealthHandler(nil),
+		Modules: []Module{nil},
+	})
+
+	if err == nil {
+		t.Fatal("New() error = nil, want error for nil module")
+	}
+
+	if !strings.Contains(err.Error(), "module 0 is nil") {
+		t.Errorf("New error = %v, want mention of module 0 ", err)
+	}
+
+	if r != nil {
+		t.Errorf("New router = %v, want nil", r)
+	}
 }

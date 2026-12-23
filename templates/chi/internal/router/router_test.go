@@ -15,6 +15,14 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+type fakeModule struct{}
+
+func (fakeModule) RegisterRoutes(r chi.Router) {
+	r.Get("/fake", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	})
+}
+
 func newTestRouter(t *testing.T, log *slog.Logger) http.Handler {
 	t.Helper()
 	if log == nil {
@@ -204,4 +212,45 @@ func TestNew_LogsRoutePattern(t *testing.T) {
 		t.Errorf("Route = %s, want = %s", entry["path"], "/items/42")
 	}
 
+}
+
+func TestNew_RegisterModules(t *testing.T) {
+	r, err := New(Options{
+		Health:  handler.NewHealthHandler(nil),
+		Modules: []Module{fakeModule{}},
+	})
+
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/fake", nil))
+
+	if w.Code != http.StatusTeapot {
+		t.Errorf("GET /fake status = %d, want = %d", w.Code, http.StatusTeapot)
+	}
+
+	if w.Header().Get(requestid.Header) == "" {
+		t.Error("GET /fake has no request ID header, module routes must get middleware")
+	}
+}
+
+func TestNew_NilModule(t *testing.T) {
+	r, err := New(Options{
+		Health:  handler.NewHealthHandler(nil),
+		Modules: []Module{nil},
+	})
+
+	if err == nil {
+		t.Fatal("New() error = nil, want error for nil module")
+	}
+
+	if !strings.Contains(err.Error(), "module 0 is nil") {
+		t.Errorf("New error = %v, want mention of module 0 ", err)
+	}
+
+	if r != nil {
+		t.Errorf("New router = %v, want nil", r)
+	}
 }

@@ -12,10 +12,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+type Module interface {
+	RegisterRoutes(r gin.IRouter)
+}
+
 type Options struct {
 	TrustedProxies []string
 	Health         *handler.HealthHandler
 	Logger         *slog.Logger
+	Modules        []Module
 }
 
 func New(opts Options) (*gin.Engine, error) {
@@ -23,6 +28,12 @@ func New(opts Options) (*gin.Engine, error) {
 
 	if opts.Health == nil {
 		return nil, fmt.Errorf("router: health handler is required")
+	}
+
+	for i, m := range opts.Modules {
+		if m == nil {
+			return nil, fmt.Errorf("router: module %d is nil", i)
+		}
 	}
 
 	route.Use(middleware.RequestID(), middleware.Logger(opts.Logger, "/healthz", "/readyz"), gin.CustomRecovery(func(c *gin.Context, err any) {
@@ -44,6 +55,10 @@ func New(opts Options) (*gin.Engine, error) {
 	route.GET("/healthz", opts.Health.LivenessCheck)
 
 	route.GET("/readyz", opts.Health.ReadinessCheck)
+
+	for _, m := range opts.Modules {
+		m.RegisterRoutes(route)
+	}
 
 	err := route.SetTrustedProxies(opts.TrustedProxies)
 
