@@ -6,8 +6,14 @@ Go API generated from [go-starter](https://github.com/de2z/go-starter) ({{.Templ
 
     cp .env.example .env
     make db-up
-    make migrate-up
     make run
+
+The `migrations/` folder starts empty. Create your first migration, then apply it:
+    
+    make migrate-create name=create_users
+    make migrate-up
+
+Until then, `make migrate-up` and `make migrate-status` report `no migration files found`. That is expected
 
 Check it is up:
 

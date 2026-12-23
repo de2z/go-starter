@@ -66,5 +66,9 @@ func Generate(src fs.FS, opts Options) error {
 		return err
 	}
 
+	if err := writeEmptyMigrations(opts.Dir); err != nil {
+		return err
+	}
+
 	return writeReadme(opts.Dir, opts)
 }

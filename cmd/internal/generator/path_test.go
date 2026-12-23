@@ -16,6 +16,7 @@ func TestTargetPath(t *testing.T) {
 		{"go.mod", "gin", "go.mod", true},
 		{".github/workflows/ci.yml", "gin", ".github/workflows/ci.yml", true},
 		{"templates/chimera/x.go", "chi", "", false},
+		{"migrations/20261208065759_init.sql", "gin", "", false},
 	}
 
 	for _, tc := range tests {

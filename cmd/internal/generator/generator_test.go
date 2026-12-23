@@ -17,6 +17,7 @@ func testFS() fstest.MapFS {
 		"templates/chi/cmd/api/main.go":           {Data: []byte("package main\n\nimport \"github.com/de2z/go-starter/templates/chi/internal/router\"\n")},
 		"templates/chi/internal/router/router.go": {Data: []byte("package router\n")},
 		"core/response/response.go":               {Data: []byte("package response\n")},
+		"migrations/0001_init.sql":                {Data: []byte("-- +goose Up\n")},
 	}
 
 }
@@ -50,6 +51,14 @@ func TestGenerate_Chi(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(dir, "templates")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("templates/ should not exist, stat err = %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(dir, "migrations", ".gitkeep")); err != nil {
+		t.Errorf("migrations/.gitkeep should exist: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(dir, "migrations", "0001_init.sql")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("migrations/0001_init.sql should not exist, stat err = %v", err)
 	}
 
 	gomod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
