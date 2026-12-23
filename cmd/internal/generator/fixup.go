@@ -20,7 +20,7 @@ func buildFixups(opts Options) []fixup {
 		{"Makefile", ".PHONY: check-template", ".PHONY:"},
 		{"Makefile", "docker build --build-arg TEMPLATE=$(TEMPLATE) -t go-starter:$(TEMPLATE) .", "docker build -t " + opts.Name + ":dev ."},
 		{"Dockerfile", "ARG TEMPLATE=gin\n\n", ""},
-		{"Makefile", "check-template:\n\t@test -d ./templates/$(TEMPLATE)/cmd/api || (echo \"unknown TEMPLATE=$(TEMPLATE) (gin|chi)\"; exit 1)\n\n", ""},
+		{"Makefile", "check-template:\n\t$(if $(wildcard ./templates/$(TEMPLATE)/cmd/api),,$(error unknown TEMPLATE=$(TEMPLATE) (gin|chi)))\n\n", ""},
 		{"Dockerfile", "./templates/${TEMPLATE}/cmd/api", "./cmd/api"},
 		{"compose.yaml", `    build:
       context: .
