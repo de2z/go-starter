@@ -28,9 +28,9 @@ func buildFixups(opts Options) []fixup {
         TEMPLATE: ${TEMPLATE:-gin}
 `, "    build: .\n"},
 		{".env.example", "APP_NAME=go-starter", "APP_NAME=" + opts.Name},
-		{"core/config/config.go", `getString("APP_NAME", "go-starter")`, `getString("APP_NAME", "` + opts.Name + `")`},
+		{"core/config/config.go", `String("APP_NAME", "go-starter")`, `String("APP_NAME", "` + opts.Name + `")`},
 		{".env.example", "DB_NAME=go_starter", "DB_NAME=" + opts.dbName()},
-		{"core/config/config.go", `getString("DB_NAME", "go_starter")`, `getString("DB_NAME", "` + opts.dbName() + `")`},
+		{"core/config/config.go", `String("DB_NAME", "go_starter")`, `String("DB_NAME", "` + opts.dbName() + `")`},
 		{".github/workflows/ci.yml", `POSTGRES_DB: go_starter`, `POSTGRES_DB: ` + opts.dbName()},
 		{".github/workflows/ci.yml", `DB_NAME: go_starter`, `DB_NAME: ` + opts.dbName()},
 		{".github/workflows/ci.yml", "-d go_starter", "-d " + opts.dbName()},

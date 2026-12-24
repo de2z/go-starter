@@ -70,12 +70,12 @@ func Load() (*Config, error) {
 	var errs []error
 	cfg := &Config{}
 
-	cfg.App.Name = getString("APP_NAME", "go-starter")
-	cfg.App.Env = getString("APP_ENV", "development")
+	cfg.App.Name = String("APP_NAME", "go-starter")
+	cfg.App.Env = String("APP_ENV", "development")
 
 	var err error
 
-	cfg.HTTP.Port = getString("HTTP_PORT", "8080")
+	cfg.HTTP.Port = String("HTTP_PORT", "8080")
 
 	if err = validPort("HTTP_PORT", cfg.HTTP.Port); err != nil {
 		errs = append(errs, err)
@@ -85,49 +85,49 @@ func Load() (*Config, error) {
 		errs = append(errs, err)
 	}
 
-	cfg.HTTP.ReadTimeout, err = getDuration("HTTP_READ_TIMEOUT", 10*time.Second)
+	cfg.HTTP.ReadTimeout, err = Duration("HTTP_READ_TIMEOUT", 10*time.Second)
 
 	if err != nil {
 		errs = append(errs, err)
 	}
 
-	cfg.HTTP.WriteTimeout, err = getDuration("HTTP_WRITE_TIMEOUT", 10*time.Second)
+	cfg.HTTP.WriteTimeout, err = Duration("HTTP_WRITE_TIMEOUT", 10*time.Second)
 
 	if err != nil {
 		errs = append(errs, err)
 	}
 
-	cfg.HTTP.ReadHeaderTimeout, err = getDuration("HTTP_READ_HEADER_TIMEOUT", 10*time.Second)
+	cfg.HTTP.ReadHeaderTimeout, err = Duration("HTTP_READ_HEADER_TIMEOUT", 10*time.Second)
 
 	if err != nil {
 		errs = append(errs, err)
 	}
 
-	cfg.HTTP.IdleTimeout, err = getDuration("HTTP_IDLE_TIMEOUT", 60*time.Second)
+	cfg.HTTP.IdleTimeout, err = Duration("HTTP_IDLE_TIMEOUT", 60*time.Second)
 
 	if err != nil {
 		errs = append(errs, err)
 	}
 
-	cfg.HTTP.MaxHeaderBytes, err = getInt("HTTP_MAX_HEADER_BYTES", 1<<20)
+	cfg.HTTP.MaxHeaderBytes, err = Int("HTTP_MAX_HEADER_BYTES", 1<<20)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	cfg.HTTP.TrustedProxies = getList("HTTP_TRUSTED_PROXIES", []string{})
+	cfg.HTTP.TrustedProxies = List("HTTP_TRUSTED_PROXIES", []string{})
 
-	cfg.Shutdown.Period, err = getDuration("SHUTDOWN_TIMEOUT", 15*time.Second)
-
-	if err != nil {
-		errs = append(errs, err)
-	}
-
-	cfg.Shutdown.HardPeriod, err = getDuration("SHUTDOWN_HARD_PERIOD", 5*time.Second)
+	cfg.Shutdown.Period, err = Duration("SHUTDOWN_TIMEOUT", 15*time.Second)
 
 	if err != nil {
 		errs = append(errs, err)
 	}
 
-	cfg.Shutdown.DrainDelay, err = getDuration("SHUTDOWN_DRAIN_DELAY", 0*time.Second)
+	cfg.Shutdown.HardPeriod, err = Duration("SHUTDOWN_HARD_PERIOD", 5*time.Second)
+
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	cfg.Shutdown.DrainDelay, err = Duration("SHUTDOWN_DRAIN_DELAY", 0*time.Second)
 
 	if err != nil {
 		errs = append(errs, err)
@@ -141,31 +141,31 @@ func Load() (*Config, error) {
 
 	cfg.Log.Level = levelLog
 
-	cfg.Log.Format = getString("LOG_FORMAT", "json")
+	cfg.Log.Format = String("LOG_FORMAT", "json")
 
 	if err = validLogFormat("LOG_FORMAT", cfg.Log.Format); err != nil {
 		errs = append(errs, err)
 	}
 
-	cfg.DB.Host = getString("DB_HOST", "localhost")
-	cfg.DB.Name = getString("DB_NAME", "go_starter")
-	cfg.DB.Port = getString("DB_PORT", "5432")
+	cfg.DB.Host = String("DB_HOST", "localhost")
+	cfg.DB.Name = String("DB_NAME", "go_starter")
+	cfg.DB.Port = String("DB_PORT", "5432")
 
 	if err := validPort("DB_PORT", cfg.DB.Port); err != nil {
 		errs = append(errs, err)
 	}
 
-	cfg.DB.Username = getString("DB_USERNAME", "")
+	cfg.DB.Username = String("DB_USERNAME", "")
 	if cfg.DB.Username == "" {
 		errs = append(errs, errors.New("DB_USERNAME is required"))
 	}
 
-	cfg.DB.Password = getString("DB_PASSWORD", "")
+	cfg.DB.Password = String("DB_PASSWORD", "")
 	if cfg.DB.Password == "" {
 		errs = append(errs, errors.New("DB_PASSWORD is required"))
 	}
 
-	cfg.DB.SSLMode = getString("DB_SSLMODE", "require")
+	cfg.DB.SSLMode = String("DB_SSLMODE", "require")
 	mapSslMode := map[string]bool{
 		"require":     true,
 		"disable":     true,
@@ -177,7 +177,7 @@ func Load() (*Config, error) {
 		errs = append(errs, fmt.Errorf("DB_SSLMODE must be one of disable, require, verify-ca, verify-full, got %q", cfg.DB.SSLMode))
 	}
 
-	cfg.DB.MaxConns, err = getInt("DB_MAX_CONNS", 10)
+	cfg.DB.MaxConns, err = Int("DB_MAX_CONNS", 10)
 
 	if err != nil {
 		errs = append(errs, err)
@@ -187,7 +187,7 @@ func Load() (*Config, error) {
 		errs = append(errs, fmt.Errorf("DB_MAX_CONNS must be >= 1, got %d", cfg.DB.MaxConns))
 	}
 
-	cfg.DB.ConnectTimeout, err = getDuration("DB_CONNECT_TIMEOUT", 5*time.Second)
+	cfg.DB.ConnectTimeout, err = Duration("DB_CONNECT_TIMEOUT", 5*time.Second)
 
 	if err != nil {
 		errs = append(errs, err)
@@ -198,61 +198,6 @@ func Load() (*Config, error) {
 	}
 
 	return cfg, nil
-}
-
-func getString(key string, defaultValue string) string {
-	if value, exists := os.LookupEnv(key); exists {
-		return value
-	}
-	return defaultValue
-}
-
-func getInt(key string, defaultValue int) (int, error) {
-	value, exists := os.LookupEnv(key)
-	if !exists || value == "" {
-		return defaultValue, nil
-	}
-
-	intValue, err := strconv.Atoi(value)
-
-	if err == nil {
-		return intValue, nil
-	}
-
-	return 0, fmt.Errorf("%s: invalid integer %q: %w", key, value, err)
-}
-
-func getList(key string, defaultValue []string) []string {
-	if value, exists := os.LookupEnv(key); exists {
-		return splitAndTrim(value, ",")
-	}
-	return defaultValue
-}
-
-func splitAndTrim(s string, sep string) []string {
-	ret := []string{}
-	for _, part := range strings.Split(s, sep) {
-		trimmed := strings.TrimSpace(part)
-		if trimmed != "" {
-			ret = append(ret, trimmed)
-		}
-	}
-	return ret
-}
-
-func getDuration(key string, defaultValue time.Duration) (time.Duration, error) {
-	value, exists := os.LookupEnv(key)
-	if !exists || value == "" {
-		return defaultValue, nil
-	}
-
-	durationValue, err := time.ParseDuration(value)
-
-	if err == nil {
-		return durationValue, nil
-	}
-
-	return 0, fmt.Errorf("%s: invalid duration %q: %w", key, value, err)
 }
 
 func validPort(key, port string) error {
@@ -289,6 +234,17 @@ func getLogLevel(key string, def slog.Level) (slog.Level, error) {
 		return 0, fmt.Errorf("%s: invalid log level %q: %w", key, level, err)
 	}
 	return lvl, nil
+}
+
+func splitAndTrim(s string, sep string) []string {
+	ret := []string{}
+	for _, part := range strings.Split(s, sep) {
+		trimmed := strings.TrimSpace(part)
+		if trimmed != "" {
+			ret = append(ret, trimmed)
+		}
+	}
+	return ret
 }
 
 func validLogFormat(key, format string) error {
