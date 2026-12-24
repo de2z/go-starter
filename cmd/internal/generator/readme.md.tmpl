@@ -32,7 +32,8 @@ Check it is up:
 
 ## Project structure
 
-    cmd/api/        main: wires everything together
+    cmd/api/        main: config, database, server lifecycle
+    internal/app/   wiring: register features and workers here
     internal/       HTTP layer ({{.Template}}): handlers, middleware, router
     core/           framework-agnostic: config, database, logging, server
     migrations/     goose SQL migrations

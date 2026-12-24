@@ -13,7 +13,7 @@ import (
 	"github.com/de2z/go-starter/core/database"
 	"github.com/de2z/go-starter/core/httpserver"
 	"github.com/de2z/go-starter/core/logger"
-	"github.com/de2z/go-starter/templates/chi/internal/handler"
+	"github.com/de2z/go-starter/templates/chi/internal/app"
 	"github.com/de2z/go-starter/templates/chi/internal/router"
 )
 
@@ -65,11 +65,16 @@ func run() error {
 
 	log.Info("database connected", "host", cfg.DB.Host, "name", cfg.DB.Name)
 
-	handlerHealth := handler.NewHealthHandler(pool)
+	application, err := app.New(cfg, pool, log)
+
+	if err != nil {
+		return fmt.Errorf("build app: %w", err)
+	}
 
 	r, err := router.New(router.Options{
-		Health: handlerHealth,
-		Logger: log,
+		Health:  application.Health,
+		Logger:  log,
+		Modules: application.Modules,
 	})
 
 	if err != nil {
@@ -88,9 +93,17 @@ func run() error {
 		HardPeriod:        cfg.Shutdown.HardPeriod,
 		DrainDelay:        cfg.Shutdown.DrainDelay,
 		Logger:            log,
-		OnShutdown:        handlerHealth.MarkShuttingDown,
+		OnShutdown:        application.Health.MarkShuttingDown,
 	})
 
-	return srv.Run(ctx)
+	workerCtx, cancelWorkers := context.WithCancel(ctx)
+	waitWorkers := application.StartWorkers(workerCtx)
+
+	err = srv.Run(ctx)
+
+	cancelWorkers()
+	waitWorkers()
+
+	return err
 
 }
