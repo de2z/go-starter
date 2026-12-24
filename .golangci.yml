@@ -6,6 +6,18 @@ linters:
     - misspell
     - errorlint
     - bodyclose
+    - depguard
+  settings:
+    depguard:
+      rules:
+        core-no-http-framework:
+          files:
+            - "**/core/**/*.go"
+          deny:
+            - pkg: github.com/gin-gonic/gin
+              desc: core must stay framework-agnostic
+            - pkg: github.com/go-chi/chi
+              desc: core must stay framework-agnostic
 formatters:
   enable:
     - gofmt
