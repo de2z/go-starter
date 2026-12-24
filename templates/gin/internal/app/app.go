@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync"
 
@@ -25,6 +26,13 @@ type App struct {
 
 // New merakit semua fitur. Tambahkan fitur baru di sini, bukan di main
 func New(cfg *config.Config, pool *pgxpool.Pool, log *slog.Logger) (*App, error) {
+	appCfg, err := LoadConfig()
+	if err != nil {
+		return nil, fmt.Errorf("load app config: %w", err)
+	}
+
+	_ = appCfg // hapus baris ini begitu ada fitur yang memakai appCfg
+
 	a := &App{
 		Health: handler.NewHealthHandler(pool),
 	}

@@ -56,6 +56,8 @@ Then register it in `internal/app/app.go`. `main.go` and the router stay unchang
     productRepo := product.NewRepository(pool)
     a.Modules = append(a.Modules, product.NewHandler(product.NewService(productRepo)))
 
+Feature settings (TTLs, worker intervals, batch sizes) go in `internal/app/config.go`, read with `config.Duration`, `config.Int`, `config.String` or `config.List`. Business rules such as a maximum name length stay in the code
+
 ### Where does it go?
 
 | Code | Location |
