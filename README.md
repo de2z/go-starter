@@ -45,7 +45,7 @@ Then create a project:
 gostarter new -module github.com/you/shop -template chi shop
 cd shop
 cp .env.example .env
-make db-up && make migrate-up
+make db-up
 make run
 ```
 
@@ -63,6 +63,7 @@ What the generated project gets:
 - Every import rewritten from `github.com/de2z/go-starter/...` to your module path, and `go.mod` renamed.
 - A Makefile, Dockerfile and `compose.yaml` that build `./cmd/api` directly, without the `TEMPLATE` switch.
 - Your project name as the default `APP_NAME`, and as `DB_NAME` with `-` turned into `_` (`my-shop` → `my_shop`), in `core/config`, `.env.example` and the CI workflow.
+- An empty `migrations/` folder: the starter's example migration is not copied, and the CI migration steps are skipped until the first `.sql` file exists.
 - Its own short `README.md`.
 
 The target directory must not exist or must be empty. The generator never overwrites files. The other template's dependencies are still listed in `go.mod`. They don't affect the build, and `go mod tidy` removes them.
@@ -73,7 +74,7 @@ The target directory must not exist or must be empty. The generator never overwr
 
 - Go 1.27+
 - Docker (with Compose)
-- `make` (on Windows, run it from Git Bash)
+- `make` (works from PowerShell or Git Bash)
 - goose: `go install github.com/pressly/goose/v3/cmd/goose@latest`
 - golangci-lint v2 (optional, for `make lint`): see the [install docs](https://golangci-lint.run/welcome/install/)
 
@@ -179,19 +180,21 @@ The defaults below are meant for **production** (JSON logs, `info` level, TLS to
 │   └── response/             # response envelope + error codes
 ├── templates/
 │   ├── gin/
-│   │   ├── cmd/api/          # main: wires everything together
+│   │   ├── cmd/api/          # main: config, database, server lifecycle
 │   │   └── internal/
+│   │       ├── app/          # wiring: features (modules) and workers
 │   │       ├── handler/      # HTTP handlers (health)
 │   │       ├── middleware/   # request ID, request logging
 │   │       ├── respond/      # Gin helpers that write the standard response
-│   │       └── router/       # routes, 404, panic recovery
+│   │       └── router/       # middleware, 404, 405, panic recovery, feature modules
 │   └── chi/                  # same layout, plain net/http handlers
 │       ├── cmd/api/
 │       └── internal/
+│           ├── app/          # wiring: features (modules) and workers
 │           ├── handler/
 │           ├── middleware/   # request ID, request logging, JSON panic recoverer
 │           ├── respond/
-│           └── router/       # routes, 404, 405, middleware order
+│           └── router/       # middleware, 404, 405, panic recovery, feature modules
 ├── cmd/
 │   ├── gostarter/            # the CLI: parses arguments, prints next steps
 │   └── internal/generator/   # validation, path mapping, import rewriting, build-file fixups
@@ -205,6 +208,8 @@ The defaults below are meant for **production** (JSON logs, `info` level, TLS to
 
 **The rule:** code in `core/` must not import Gin, Chi or any other HTTP framework. Everything framework-specific lives in `templates/<framework>/`. A new framework template only needs its own router, middleware and `respond` helpers. Logic that doesn't depend on the framework (request ID validation, log level per status, the response envelope) lives in `core/` and is shared by both templates.
 
+**Adding a feature:** a feature lives in `internal/<feature>/` and exposes `RegisterRoutes`. It is registered once in `internal/app/app.go`. The router only knows the `Module` interface, so adding a feature never changes `main.go`, the router or the router tests. The generated project's README describes the folder layout.
+
 ### Gin vs Chi
 
 Both templates expose the same endpoints and produce the same responses and logs. The differences:
@@ -212,7 +217,7 @@ Both templates expose the same endpoints and produce the same responses and logs
 | | Gin | Chi |
 |---|---|---|
 | Handlers | `func(c *gin.Context)` | standard `http.HandlerFunc` |
-| Wrong method on a known path (`POST /healthz`) | 404 `not_found` | 405 `method_not_allowed` |
+| Wrong method on a known path (`POST /healthz`) | 405 `method_not_allowed` | 405 `method_not_allowed` |
 | Client IP in logs | `c.ClientIP()`, honours `HTTP_TRUSTED_PROXIES` | `r.RemoteAddr` (the direct peer) |
 | Panic recovery | `gin.CustomRecovery` | own `Recoverer` middleware (JSON body; re-panics `http.ErrAbortHandler`) |
 
@@ -246,7 +251,7 @@ Clients should branch on `code`, not on `message`. The message is for humans and
 |---|---|---|
 | `bad_request` | 400 | Invalid input |
 | `not_found` | 404 | Unknown route or missing resource |
-| `method_not_allowed` | 405 | Known path, wrong HTTP method (Chi template) |
+| `method_not_allowed` | 405 | Known path, wrong HTTP method |
 | `internal_error` | 500 | Unexpected error or recovered panic |
 | `service_unavailable` | 503 | Shutting down, or the database is unreachable |
 

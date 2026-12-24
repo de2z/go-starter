@@ -37,3 +37,29 @@ Check it is up:
     internal/       HTTP layer ({{.Template}}): handlers, middleware, router
     core/           framework-agnostic: config, database, logging, server
     migrations/     goose SQL migrations
+
+## Adding a feature
+
+One feature = one folder in `internal/`, one file per concern:
+
+    internal/product/
+      product.go      domain types
+      errors.go       domain errors (ErrNotFound, ...) and HTTP error codes
+      service.go      business rules, no HTTP framework imports
+      repository.go   SQL queries (pgx)
+      handler.go      HTTP handlers only
+      routes.go       RegisterRoutes: the feature's routes
+      worker.go       (optional) background job owned by this feature
+
+Then register it in `internal/app/app.go`. `main.go` and the router stay unchanged:
+
+    productRepo := product.NewRepository(pool)
+    a.Modules = append(a.Modules, product.NewHandler(product.NewService(productRepo)))
+
+### Where does it go?
+
+| Code | Location |
+|---|---|
+| Used by one feature, including its worker | `internal/<feature>/` |
+| Shared by several features, app-specific (middleware, response helpers) | `internal/middleware/`, `internal/respond/` |
+| Reusable across projects, no HTTP framework | `core/` |
